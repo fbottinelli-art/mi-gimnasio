@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101512"><link rel="manifest" href="manifest.webmanifest">
+<title>Mi Gimnasio</title>
+<style>
+:root{--bg:#0c100e;--panel:#151c18;--panel2:#1c2620;--green:#9be15d;--muted:#aab6ad;--line:#2b3830;--white:#f4f7f4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 18px 14px;background:linear-gradient(135deg,#17251b,#0c100e);border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:25px;letter-spacing:.2px}header p{margin:5px 0 0;color:var(--muted);font-size:13px}
+main{max-width:760px;margin:auto;padding:16px}
+.tabs{display:flex;gap:8px;margin-bottom:16px}.tab{flex:1;padding:11px 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--muted);font-weight:700}.tab.active{background:var(--green);color:#142015;border-color:var(--green)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.muted{color:var(--muted);font-size:13px}
+h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:0}
+.daylist{display:flex;gap:7px;overflow:auto;padding:2px 0 10px}.day{white-space:nowrap;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:9px 13px;border-radius:20px}.day.active{background:var(--green);color:#142015;border-color:var(--green);font-weight:800}
+.exercise{padding:12px 0;border-bottom:1px solid var(--line)}.exercise:last-child{border:0}.exercise strong{display:block}.exercise small{color:var(--muted)}
+button{cursor:pointer;font:inherit}.primary{background:var(--green);color:#142015;border:0;border-radius:11px;padding:11px 15px;font-weight:800}.secondary{background:var(--panel2);color:var(--white);border:1px solid var(--line);border-radius:11px;padding:9px 12px}.danger{color:#ffaaa5;border-color:#75413d}.check{accent-color:var(--green);width:20px;height:20px}
+input,select{width:100%;background:#0e1410;color:var(--white);border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit}
+label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.full{grid-column:1/-1}
+.hidden{display:none!important}.progress{height:8px;background:#29342d;border-radius:10px;overflow:hidden;margin:10px 0}.bar{height:100%;background:var(--green);width:0}
+.timer{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center;margin:12px}
+footer{padding:20px;color:var(--muted);font-size:12px;text-align:center}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.tabs button{font-size:14px;padding:10px 4px}}
+</style></head>
+<body>
+<header><h1>🏋️ Mi Gimnasio</h1><p>Tu entrenamiento, organizado a tu manera · 45 minutos</p></header>
+<main>
+<div class="tabs"><button class="tab active" id="trainTab">Entrenar</button><button class="tab" id="editTab">Editar rutina</button></div>
+<section id="trainView">
+<div class="daylist" id="days"></div>
+<div class="card">
+ <div class="row"><div><h2 id="dayTitle">Lunes · Full body A</h2><div class="muted" id="dayInfo">Rutina intermedia · 45 min</div></div><span class="muted" id="count">0/0</span></div>
+ <div class="progress"><div class="bar" id="bar"></div></div>
+ <div id="exerciseList"></div>
+</div>
+<div class="card"><h2>⏱️ Temporizador de descanso</h2><div class="timer" id="timer">01:30</div><div class="row"><button class="secondary" id="minus">− 15 s</button><button class="primary" id="start">Iniciar</button><button class="secondary" id="plus">+ 15 s</button></div></div>
+<div class="muted">Los cambios de rutina se guardan en este teléfono. Para ver demostraciones, buscá el nombre del ejercicio en YouTube.</div>
+</section>
+<section id="editView" class="hidden">
+<div class="card"><h2>Editar mi rutina</h2><p class="muted">Elegí un día para modificar sus ejercicios. Los cambios quedan guardados automáticamente en este dispositivo.</p>
+<label>Día</label><select id="editDay"></select>
+<div id="editorList"></div>
+<button class="primary" id="addExercise">＋ Agregar ejercicio</button>
+</div>
+<div class="card"><h2>Agregar ejercicio</h2>
+<div class="grid"><div class="full"><label>Nombre del ejercicio</label><input id="newName" placeholder="Ej. Remo en polea"></div>
+<div><label>Series</label><input id="newSets" type="number" min="1" max="10" value="3"></div>
+<div><label>Repeticiones</label><input id="newReps" placeholder="Ej. 10-12" value="10-12"></div></div>
+<button class="primary" id="saveNew" style="margin-top:12px">Agregar a la rutina</button>
+</div>
+<button class="secondary" id="reset">Restaurar rutina original</button>
+</section>
+</main>
+<footer>Plan general de entrenamiento. Ajustá cargas y técnica con supervisión del personal del gimnasio. Detené el ejercicio si sentís dolor, mareo o malestar.</footer>
+<script>
+const original = [
+{name:"Lunes · Full body A",items:[["Sentadilla en máquina o goblet",3,"10-12"],["Press de pecho en máquina",3,"10-12"],["Jalón al pecho",3,"10-12"],["Peso muerto rumano con mancuernas",3,"10"],["Plancha",3,"20-30 s"]]},
+{name:"Martes · Cardio + core",items:[["Bicicleta o cinta suave",1,"12 min"],["Dead bug",3,"10 por lado"],["Plancha lateral",3,"20 s por lado"],["Crunch en colchoneta",2,"12"],["Movilidad de cadera y espalda",1,"5 min"]]},
+{name:"Miércoles · Tren superior",items:[["Remo sentado en polea",3,"10-12"],["Press inclinado con mancuernas",3,"10"],["Elevaciones laterales",2,"12"],["Curl de bíceps",2,"12"],["Extensión de tríceps en polea",2,"12"]]},
+{name:"Jueves · Tren inferior",items:[["Prensa de piernas",3,"10-12"],["Curl femoral",3,"12"],["Extensión de cuádriceps",2,"12"],["Puente de glúteos",3,"12"],["Elevación de talones",2,"15"]]},
+{name:"Viernes · Full body B",items:[["Peso muerto con kettlebell liviana",3,"10"],["Press de hombros en máquina",3,"10"],["Jalón con agarre neutro",3,"10-12"],["Step-up bajo",2,"10 por lado"],["Pallof press",2,"10 por lado"]]}
+];
+let routines = JSON.parse(localStorage.getItem("mg_routines") || "null") || structuredClone(original);
+let day = 0, done = {}, seconds=90, interval=null;
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem("mg_routines",JSON.stringify(routines))}
+function renderDays(){
+ $("days").innerHTML="";$("editDay").innerHTML="";
+ routines.forEach((r,i)=>{let b=document.createElement("button");b.className="day"+(i===day?" active":"");b.textContent=["Lun","Mar","Mié","Jue","Vie"][i]||"Día "+(i+1);b.onclick=()=>{day=i;render()};$("days").append(b);
+ let o=document.createElement("option");o.value=i;o.textContent=r.name;$("editDay").append(o)});
+ $("editDay").value=day;
+}
+function renderTrain(){
+ const r=routines[day];$("dayTitle").textContent=r.name;$("dayInfo").textContent="Rutina intermedia · objetivo aproximado: 45 min";
+ const list=$("exerciseList");list.innerHTML="";
+ r.items.forEach((it,i)=>{let key=day+"-"+i;let div=document.createElement("div");div.className="exercise row";
+ let left=document.createElement("div");left.innerHTML="<strong></strong><small></small>";left.querySelector("strong").textContent=it[0];left.querySelector("small").textContent=it[1]+" series · "+it[2]+" repeticiones";
+ let cb=document.createElement("input");cb.type="checkbox";cb.className="check";cb.checked=!!done[key];cb.onchange=()=>{done[key]=cb.checked;renderTrain()};
+ div.append(left,cb);list.append(div)});
+ let total=r.items.length, complete=r.items.filter((_,i)=>done[day+"-"+i]).length;$("count").textContent=complete+"/"+total;$("bar").style.width=(total?complete/total*100:0)+"%";
+}
+function renderEditor(){
+ $("editDay").value=day;let list=$("editorList");list.innerHTML="";
+ routines[day].items.forEach((it,i)=>{let c=document.createElement("div");c.className="exercise";
+ c.innerHTML='<div class="grid"><div class="full"><label>Ejercicio</label><input data-f="0"></div><div><label>Series</label><input data-f="1" type="number" min="1" max="10"></div><div><label>Repeticiones / tiempo</label><input data-f="2"></div></div><div class="row" style="margin-top:8px"><button class="secondary" data-up>Subir</button><button class="secondary" data-down>Bajar</button><button class="secondary danger" data-del>Eliminar</button></div>';
+ c.querySelector('[data-f="0"]').value=it[0];c.querySelector('[data-f="1"]').value=it[1];c.querySelector('[data-f="2"]').value=it[2];
+ c.querySelectorAll("input").forEach(inp=>inp.onchange=()=>{let f=+inp.dataset.f;routines[day].items[i][f]=f===1?Math.max(1,Math.min(10,+inp.value||1)):inp.value;save();renderTrain()});
+ c.querySelector("[data-del]").onclick=()=>{routines[day].items.splice(i,1);save();render()};
+ c.querySelector("[data-up]").onclick=()=>{if(i>0){[routines[day].items[i-1],routines[day].items[i]]=[routines[day].items[i],routines[day].items[i-1]];save();render()}};
+ c.querySelector("[data-down]").onclick=()=>{if(i<routines[day].items.length-1){[routines[day].items[i+1],routines[day].items[i]]=[routines[day].items[i],routines[day].items[i+1]];save();render()}};
+ list.append(c)});
+}
+function render(){renderDays();renderTrain();renderEditor()}
+$("editDay").onchange=()=>{day=+$("editDay").value;render()};
+$("trainTab").onclick=()=>{$("trainView").classList.remove("hidden");$("editView").classList.add("hidden");$("trainTab").classList.add("active");$("editTab").classList.remove("active")};
+$("editTab").onclick=()=>{$("editView").classList.remove("hidden");$("trainView").classList.add("hidden");$("editTab").classList.add("active");$("trainTab").classList.remove("active");renderEditor()};
+$("addExercise").onclick=()=>$("newName").focus();
+$("saveNew").onclick=()=>{let n=$("newName").value.trim();if(!n){alert("Escribí el nombre del ejercicio.");return}routines[day].items.push([n,Math.max(1,+$("newSets").value||3),$("newReps").value.trim()||"10"]);save();$("newName").value="";render()};
+$("reset").onclick=()=>{if(confirm("¿Restaurar todos los días a la rutina original?")){routines=structuredClone(original);done={};save();render()}};
+$("minus").onclick=()=>setTimer(Math.max(15,seconds-15));$("plus").onclick=()=>setTimer(seconds+15);
+function setTimer(v){seconds=v;$("timer").textContent=String(Math.floor(v/60)).padStart(2,"0")+":"+String(v%60).padStart(2,"0")}
+$("start").onclick=()=>{if(interval){clearInterval(interval);interval=null;$("start").textContent="Continuar";return}$("start").textContent="Pausar";interval=setInterval(()=>{if(seconds>0){setTimer(seconds-1)}else{clearInterval(interval);interval=null;$("start").textContent="Iniciar";if(navigator.vibrate)navigator.vibrate([200,100,200]);alert("¡Terminó el descanso!")}},1000)};
+render();
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js"));
+</script></body></html>
